@@ -69,6 +69,8 @@ public class CameraFollow : MonoBehaviour
 
     void OnCollisionEnter(Collision collision)
     {
+        if (isGameOver) return; // No more damage after game over
+
         if (collision.gameObject.CompareTag("Obstacle") || collision.gameObject.CompareTag("Building"))
         {
             crash(3f, smokeEffectPrefab);
@@ -81,7 +83,8 @@ public class CameraFollow : MonoBehaviour
         }
         else if (collision.gameObject.CompareTag("Person"))
         {
-            DecreaseLife();
+            PeopleController person = collision.gameObject.GetComponent<PeopleController>();
+            if (person != null && person.Hit()) DecreaseLife(); // Each person costs one life at most
         }
     }
 
@@ -112,11 +115,13 @@ public class CameraFollow : MonoBehaviour
     void GameOver()
     {
         isGameOver = true;
+        Time.timeScale = 0f; // Freeze traffic and people
         gameOverPanel.SetActive(true); // Show Game Over UI
     }
 
     public void RestartGame()
     {
+        Time.timeScale = 1f; // Time scale survives a scene reload, so reset it
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // Reload scene
     }
 }

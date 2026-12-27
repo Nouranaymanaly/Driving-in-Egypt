@@ -179685,7 +179685,7 @@ MonoBehaviour:
   - {fileID: 1761620359454010269, guid: 0acac620aca74402d864983e7674487c, type: 3}
   - {fileID: 6141632524341417969, guid: 45e17a1715e3841b99a336af63fccbf2, type: 3}
   - {fileID: 3733246734279598616, guid: 3e663b18f39c44270a8c8d09fd6977ae, type: 3}
-  maxCars: 6
+  maxCars: 12
   carSpawnPoints:
   - {fileID: 360759853}
   - {fileID: 616398373}

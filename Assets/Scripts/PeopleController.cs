@@ -6,10 +6,12 @@ public class PeopleController : MonoBehaviour
     public float minWaitTime = 3f; // Random start delay (min)
     public float maxWaitTime = 7f; // Random start delay (max)
     public float speed = 1f;
+    public float deadBodyTime = 5f; // How long a hit person stays before being removed
     public float endPositionX; // Where the person should stop
     public float endPositionZ;
     private Animator animator;
     private bool canMove = false;
+    private bool isDead = false;
 
     void Start()
     {
@@ -52,23 +54,21 @@ public class PeopleController : MonoBehaviour
         Destroy(gameObject); // Destroy after finishing path
     }
 
-    // **🚶 Handle Collision with Player**
-    void OnCollisionEnter(Collision collision)
+    // Called by the player's car. Returns true only the first time this person is hit.
+    public bool Hit()
     {
-        if (collision.gameObject.CompareTag("Player"))
-        {
-            canMove = false; // Stop movement
-            animator.SetBool("isMoving", false);
-            animator.SetBool("isDead", true); // Set isDead animation to true
+        if (isDead) return false;
 
-            // Reset isDead animation after 2 seconds
-            StartCoroutine(ResetIsDead());
-        }
-    }
+        isDead = true;
+        canMove = false;
+        StopAllCoroutines(); // Cancel a pending start or despawn
 
-    IEnumerator ResetIsDead()
-    {
-        yield return new WaitForSeconds(5f);
-        animator.SetBool("isDead", false); // Reset the animation
+        // Stop the body from blocking or being hit again, without it falling through the ground
+        GetComponent<Rigidbody>().isKinematic = true;
+        foreach (Collider bodyCollider in GetComponentsInChildren<Collider>()) bodyCollider.enabled = false;
+
+        animator.SetBool("isDead", true);
+        Destroy(gameObject, deadBodyTime);
+        return true;
     }
 }

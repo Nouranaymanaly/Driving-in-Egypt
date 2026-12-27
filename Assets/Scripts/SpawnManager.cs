@@ -12,13 +12,14 @@ public class SpawnManager : MonoBehaviour
 
     [Header("Car Settings")]
     public GameObject[] carPrefabs; // Array of different car prefabs
-    public int maxCars = 5; // Limit cars in scene
+    public int maxCars = 12; // Limit cars in scene (includes cars placed in the scene)
     public Transform[] carSpawnPoints; // Positions where cars can spawn
     public float carSpawnIntervalMin = 5f;
     public float carSpawnIntervalMax = 10f;
+    public float carSpawnClearRadius = 8f; // Skip a spawn if a vehicle is this close to the spawn point
 
     private int currentPeopleCount = 0;
-    private int currentCarCount = 5;
+    private int currentCarCount = 0;
 
     void Start()
     {
@@ -38,7 +39,6 @@ public class SpawnManager : MonoBehaviour
                 Transform spawnPoint = peopleSpawnPoints[Random.Range(0, peopleSpawnPoints.Length)];
                 GameObject person = Instantiate(peoplePrefabs[Random.Range(0, peoplePrefabs.Length)], spawnPoint.position, spawnPoint.rotation);
                 person.transform.parent = transform; // Parent to SpawnManager for organization
-                currentPeopleCount++;
                 person.GetComponent<PeopleController>().enabled = true;
             }
         }
@@ -53,20 +53,29 @@ public class SpawnManager : MonoBehaviour
             if (currentCarCount < maxCars)
             {
                 Transform spawnPoint = carSpawnPoints[Random.Range(0, carSpawnPoints.Length)];
+                if (!IsSpawnPointClear(spawnPoint.position)) continue; // Try again after the next interval
+
                 GameObject car = Instantiate(carPrefabs[Random.Range(0, carPrefabs.Length)], spawnPoint.position, spawnPoint.rotation);
                 car.transform.parent = transform; // Parent to SpawnManager
-                currentCarCount++;
             }
         }
     }
 
-    // Call this function when a car or person is destroyed
-    public void OnPersonDestroyed() { currentPeopleCount--; }
-    public void OnCarDestroyed() 
-    { 
-        currentCarCount--; 
-        Debug.Log("count cars: " + currentCarCount);
+    bool IsSpawnPointClear(Vector3 position)
+    {
+        foreach (Collider nearby in Physics.OverlapSphere(position, carSpawnClearRadius))
+        {
+            Rigidbody body = nearby.attachedRigidbody;
+            if (body != null && (body.CompareTag("Car") || body.CompareTag("Player"))) return false;
+        }
+        return true;
     }
+
+    // DespawnOffscreen calls these when a car or person appears or is destroyed
+    public void OnPersonSpawned() { currentPeopleCount++; }
+    public void OnPersonDestroyed() { currentPeopleCount--; }
+    public void OnCarSpawned() { currentCarCount++; }
+    public void OnCarDestroyed() { currentCarCount--; }
     public static SpawnManager Instance; // Singleton instance
 
     private void Awake()
